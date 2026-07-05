@@ -1,0 +1,58 @@
+import struct
+
+
+def _encode_string(value, size):
+    value_bytes = value.encode("utf-8")
+    if len(value_bytes) > size:
+        value_bytes = value_bytes[:size]
+    return value_bytes.ljust(size, b"\x00")
+
+
+def _decode_string(value):
+    return value.decode("utf-8").rstrip("\x00")
+
+
+class BinarySerializable:
+    def to_bytes(self):
+        raise NotImplementedError
+
+    @classmethod
+    def from_bytes(cls, data):
+        raise NotImplementedError
+
+
+{% for type_def in types %}
+class {{ type_def.name }}(BinarySerializable):
+    def __init__(self, {{ type_def.init_signature }}):
+        {% for field in type_def.fields %}
+        self.{{ field.name }} = {{ field.name }}
+        {% endfor %}
+
+    def to_bytes(self):
+        fmt = "{{ type_def.format_string }}"
+        values = [
+            {% for field in type_def.fields %}
+            {% if field.type == "string" %}
+            _encode_string(self.{{ field.name }}, {{ field.size }})
+            {% else %}
+            self.{{ field.name }}
+            {% endif %}
+            {% if not loop.last %},{% endif %}
+            {% endfor %}
+        ]
+        return struct.pack(fmt, *values)
+
+    @classmethod
+    def from_bytes(cls, data):
+        fmt = "{{ type_def.format_string }}"
+        values = struct.unpack(fmt, data)
+        {% for field in type_def.fields %}
+        {% if field.type == "string" %}
+        {{ field.name }} = _decode_string(values[{{ loop.index0 }}])
+        {% else %}
+        {{ field.name }} = values[{{ loop.index0 }}]
+        {% endif %}
+        {% endfor %}
+        return cls({{ type_def.constructor_args }})
+
+{% endfor %}

@@ -1,0 +1,21 @@
+{
+  "types": [
+    {
+      "name": "TelemetryPacket",
+      "fields": [
+        {"name": "sensor_id", "type": "int", "size": 4},
+        {"name": "device_name", "type": "string", "size": 16},
+        {"name": "temperature", "type": "float", "size": 4},
+        {"name": "is_alert", "type": "bool", "size": 1},
+        {"name": "history", "type": "string", "size": 64}
+      ]
+    },
+    {
+      "name": "TelemetryAck",
+      "fields": [
+        {"name": "status_code", "type": "int", "size": 2},
+        {"name": "message", "type": "string", "size": 16}
+      ]
+    }
+  ]
+}
